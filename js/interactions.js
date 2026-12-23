@@ -87,33 +87,26 @@ function initSkillConstellation() {
   if (!wrap || !svg || clusters.length < 2) return;
 
   function drawLines() {
-    if (window.innerWidth <= 720) {
-      svg.innerHTML = '';
-      return;
-    }
-    const wrapRect = wrap.getBoundingClientRect();
-    const anchors = clusters.map((c) => {
-      const dot = c.querySelector('.cluster-node') || c;
-      const r = dot.getBoundingClientRect();
-      return {
-        x: r.left - wrapRect.left + r.width / 2,
-        y: r.top - wrapRect.top + r.height / 2,
-        key: c.dataset.cluster || '',
-      };
+    if (window.innerWidth <= 720) { svg.replaceChildren(); return; }
+    const bounds=wrap.getBoundingClientRect();
+    const locate=el=>{const r=el.getBoundingClientRect();return {x:r.left-bounds.left+r.width/2,y:r.top-bounds.top+r.height/2};};
+    const ns='http://www.w3.org/2000/svg';
+    const path=(a,b,key)=>{const p=document.createElementNS(ns,'path');p.setAttribute('d',`M ${a.x} ${a.y} C ${a.x} ${(a.y+b.y)/2}, ${b.x} ${(a.y+b.y)/2}, ${b.x} ${b.y}`);p.setAttribute('fill','none');p.setAttribute('class','constellation-line');p.dataset.pair=key;return p;};
+    const paths=[];
+    clusters.forEach(cluster=>{
+      const node=cluster.querySelector('.cluster-node');
+      const key=cluster.dataset.cluster;
+      if(!node)return;
+      const start=locate(node);
+      cluster.querySelectorAll('.chips li').forEach(chip=>paths.push(path(start,locate(chip),key)));
     });
-
-    const pairs = [[0, 1], [1, 2], [0, 2]];
-    svg.innerHTML = pairs
-      .filter(([a, b]) => anchors[a] && anchors[b])
-      .map(([a, b]) => {
-        const p1 = anchors[a];
-        const p2 = anchors[b];
-        return `<line class="constellation-line" data-pair="${p1.key}-${p2.key}" x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" />`;
-      })
-      .join('');
+    const anchors=clusters.map(c=>locate(c.querySelector('.cluster-node')));
+    for(let i=0;i<anchors.length-1;i++)paths.push(path(anchors[i],anchors[i+1],clusters[i].dataset.cluster+'-'+clusters[i+1].dataset.cluster));
+    svg.replaceChildren(...paths);
   }
-
   drawLines();
+  document.fonts?.ready.then(drawLines);
+  if('ResizeObserver' in window)new ResizeObserver(drawLines).observe(wrap);
   window.addEventListener('resize', drawLines, { passive: true });
 
   clusters.forEach((cluster) => {
@@ -275,28 +268,26 @@ function moveIndicator(activeLink) {
   indicator.style.opacity = '1';
 }
 
-if ('IntersectionObserver' in window && sections.length) {
-  const spy = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      const targetHref = `#${entry.target.id}`;
-      let active = null;
-      navLinks.forEach((a) => {
-        const isMatch = a.getAttribute('href') === targetHref;
-        a.classList.toggle('active', isMatch);
-        if (isMatch) active = a;
-      });
-      moveIndicator(active);
-    });
-  }, { rootMargin: '-40% 0px -52%' });
-  sections.forEach((s) => spy.observe(s));
-  window.addEventListener('resize', () => {
-    const active = navLinks.find((a) => a.classList.contains('active'));
-    moveIndicator(active);
-  }, { passive: true });
+function updateActiveSection(){
+  const cutoff=window.innerHeight*.4;
+  let active=null;
+  sections.forEach(section=>{if(section.getBoundingClientRect().top<=cutoff)active=navLinks.find(a=>a.hash==='#'+section.id);});
+  if(window.scrollY>0&&window.scrollY+innerHeight>=document.documentElement.scrollHeight-5)active=navLinks.at(-1);
+  navLinks.forEach(a=>{a.classList.toggle('active',a===active);if(a===active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');});
+  moveIndicator(active);
 }
+window.addEventListener('scroll',updateActiveSection,{passive:true});
+window.addEventListener('resize',updateActiveSection,{passive:true});
+updateActiveSection();
 
 const yearEl = document.getElementById('year');
 if (yearEl) {
   yearEl.textContent = new Date().getFullYear();
 }
+
+// Progressive media enhancement and subtle pointer-driven depth.
+const art=new Image();art.onload=()=>document.querySelectorAll('.project-art').forEach(el=>el.classList.add('art-ready'));art.src='assets/project-atlas.webp';
+const stage=document.querySelector('.hero-stage');
+if(stage&&hasFinePointer&&!prefersReducedMotion){stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;stage.style.setProperty('--hero-ry',x*9+'deg');stage.style.setProperty('--hero-rx',-y*9+'deg');stage.style.setProperty('--hero-x',x*12+'px');stage.style.setProperty('--hero-y',y*12+'px')});stage.addEventListener('pointerleave',()=>['--hero-ry','--hero-rx','--hero-x','--hero-y'].forEach(p=>stage.style.removeProperty(p)));}
+
+const heroArt=document.querySelector('.reactor-art');if(heroArt)heroArt.addEventListener('error',()=>heroArt.hidden=true,{once:true});
