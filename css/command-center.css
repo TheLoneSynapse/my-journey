@@ -1315,3 +1315,15 @@ section:not(.hero):not(#contact)>.wrap::before{content:"";position:absolute;left
 .hero-stage{pointer-events:auto;}
 .card-viz,.card--featured .card-viz{height:auto;aspect-ratio:2 / 1;flex-shrink:0;}
 @media(max-width:720px){.card-viz,.card--featured .card-viz{height:auto;aspect-ratio:2 / 1;}}
+
+/* Scroll-driven exploded processor. The dedicated stage keeps its geometry away from text. */
+#processor-canvas{position:fixed;left:0;top:0;pointer-events:none;z-index:1;transform-origin:center center;display:block;will-change:transform;}
+#processor-canvas[hidden]{display:none;}
+.processor-reveal{position:relative;isolation:isolate;height:clamp(440px,77vh,740px);display:grid;place-items:center;overflow:hidden;pointer-events:none;}
+.processor-reveal img{position:absolute;inset:0;margin:auto;width:min(88%,850px);height:100%;object-fit:contain;mask-image:radial-gradient(ellipse at center,#000 54%,transparent 95%);}
+.processor-reveal-glow{position:absolute;inset:10% 8%;background:radial-gradient(ellipse at center,#00e5a020,transparent 67%);z-index:-1;}
+.processor-live .reactor-art,.processor-live .processor-reveal img,.processor-live .reactor-orbit{visibility:hidden;}
+.processor-live .hero-stage{isolation:auto;}
+.processor-live .identity-dock{position:relative;z-index:3;}
+@media(max-width:720px){.processor-reveal{height:clamp(360px,60vh,530px);width:100%;}.processor-reveal img{width:100%;}}
+@media(prefers-reduced-motion:reduce){#processor-canvas{display:none!important}.processor-live .reactor-art,.processor-live .processor-reveal img{visibility:visible}}

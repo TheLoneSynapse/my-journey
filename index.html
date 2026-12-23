@@ -135,7 +135,7 @@
       </div>
 
       <div class="hero-stage">
-        <div class="reactor-stage" aria-hidden="true"><img class="reactor-art" src="assets/neural-core.webp" alt="" fetchpriority="high" width="1200" height="900"><span class="reactor-orbit"></span></div>
+        <div class="reactor-stage" aria-hidden="true"><img class="reactor-art" src="assets/neural-core-compact.webp" alt="" fetchpriority="high" width="1200" height="900"><span class="reactor-orbit"></span></div>
         <div class="identity-dock">
           <div class="portrait">
             <img src="portrait.jpg" alt="Rithish Reddy Pooli" width="640" height="640" />
@@ -148,6 +148,11 @@
       </div>
     </div>
   </section>
+
+  <div class="processor-reveal wrap" aria-hidden="true">
+    <div class="processor-reveal-glow"></div>
+    <img src="assets/neural-core.webp" alt="" width="1200" height="900" loading="lazy">
+  </div>
 
   <!-- ═══ About ═══ -->
   <section id="about">
@@ -690,6 +695,8 @@
   </div>
 </footer>
 
+<canvas id="processor-canvas" aria-hidden="true" hidden></canvas>
 <script type="module" src="js/interactions.js"></script>
+<script type="module" src="js/processor-3d.js"></script>
 </body>
 </html>
