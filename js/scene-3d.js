@@ -1,17 +1,17 @@
 /**
- * THELONESYNAPSE — Cyber Command Center V2 (Persistent 3D Neural Reactor)
- * Multi-part procedural 3D reactor with physically shaded metallic shrouds,
- * segmented concentric rings, translucent containment shell, luminous core,
- * and 6-state scroll choreography.
+ * THELONESYNAPSE — Cyber Command Center V3
+ * Spatial 3D Neural Processor & Architectural Fly-Through Environment.
+ * Camera physically traverses the -Z corridor across 6 distinct architectural bays.
  */
 
 const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
 const COLORS = {
+  bg: 0x080c10,
   emerald: 0x00e5a0,
   cyan: 0x00c8ff,
-  titanium: 0x1e303f,
-  darkMetal: 0x101b24,
+  titanium: 0x1b2936,
+  anodized: 0x0e161e,
 };
 
 function lerp(a, b, t) {
@@ -26,47 +26,34 @@ function smoothstep(t) {
   return t * t * (3 - 2 * t);
 }
 
-// 6 distinct scene states synchronized to normalized scroll progress [0..1]
-const STATES = [
-  // 0: Hero — Assembled Neural Reactor on right stage
-  { p: 0.00, gx: 2.15, gy: 0.12, gz: 0.0, camZ: 6.8, ringSep: 1.0, ringFlat: 0.0, shroudOut: 1.0, coreScale: 1.0, coreGlow: 1.85, clusterMode: 0 },
-  // 1: About — Reactor separates to frame Identity Interface
-  { p: 0.18, gx: -2.05, gy: 0.15, gz: -0.9, camZ: 8.2, ringSep: 1.55, ringFlat: 0.25, shroudOut: 1.75, coreScale: 0.85, coreGlow: 1.25, clusterMode: 1 },
-  // 2: Projects — Components reorganize into wide spatial gallery support planes
-  { p: 0.44, gx: 0.0, gy: 0.0, gz: -2.1, camZ: 9.4, ringSep: 2.25, ringFlat: 0.85, shroudOut: 2.4, coreScale: 0.55, coreGlow: 0.75, clusterMode: 2 },
-  // 3: Skills — Components redistribute into 3 spatial technology clusters
-  { p: 0.68, gx: 0.0, gy: 0.1, gz: -1.1, camZ: 8.4, ringSep: 1.7, ringFlat: 0.35, shroudOut: 1.9, coreScale: 0.75, coreGlow: 1.2, clusterMode: 3 },
-  // 4: Education — Vertical directional timeline spine
-  { p: 0.84, gx: -2.25, gy: -0.1, gz: -1.0, camZ: 8.4, ringSep: 1.35, ringFlat: 0.5, shroudOut: 1.5, coreScale: 0.7, coreGlow: 1.15, clusterMode: 4 },
-  // 5: Contact — Converges into compact communication core
-  { p: 1.00, gx: 0.0, gy: 0.18, gz: -0.6, camZ: 7.4, ringSep: 0.92, ringFlat: 0.1, shroudOut: 0.95, coreScale: 0.95, coreGlow: 1.65, clusterMode: 5 },
+// Camera flight waypoints along the -Z architectural corridor
+const FLIGHT_PATH = [
+  { p: 0.00, cx: 0.35, cy: 1.05, cz: 6.4, lx: 1.15, ly: 0.25, lz: 0.0 },   // Hero: Computational Core
+  { p: 0.18, cx: -1.10, cy: 0.90, cz: -10.5, lx: 0.0, ly: 0.30, lz: -18.0 }, // About: Identity Bay
+  { p: 0.44, cx: 0.00, cy: 1.35, cz: -28.0, lx: 0.0, ly: 0.20, lz: -38.0 },  // Projects: Spatial Exhibition
+  { p: 0.68, cx: 0.20, cy: 1.15, cz: -46.0, lx: 0.0, ly: 0.40, lz: -54.0 },  // Skills: Neural Clusters
+  { p: 0.84, cx: -1.25, cy: 0.85, cz: -62.0, lx: -0.4, ly: 0.35, lz: -70.0 },// Education: Timeline Corridor
+  { p: 1.00, cx: 0.00, cy: 0.95, cz: -76.5, lx: 0.0, ly: 0.45, lz: -85.0 },  // Contact: Terminal Gateway
 ];
 
-function sampleState(progress) {
+function sampleFlight(progress) {
   const p = clamp(progress, 0, 1);
-  for (let i = 0; i < STATES.length - 1; i++) {
-    const a = STATES[i];
-    const b = STATES[i + 1];
+  for (let i = 0; i < FLIGHT_PATH.length - 1; i++) {
+    const a = FLIGHT_PATH[i];
+    const b = FLIGHT_PATH[i + 1];
     if (p >= a.p && p <= b.p) {
       const t = smoothstep((p - a.p) / (b.p - a.p || 1));
       return {
-        gx: lerp(a.gx, b.gx, t),
-        gy: lerp(a.gy, b.gy, t),
-        gz: lerp(a.gz, b.gz, t),
-        camZ: lerp(a.camZ, b.camZ, t),
-        ringSep: lerp(a.ringSep, b.ringSep, t),
-        ringFlat: lerp(a.ringFlat, b.ringFlat, t),
-        shroudOut: lerp(a.shroudOut, b.shroudOut, t),
-        coreScale: lerp(a.coreScale, b.coreScale, t),
-        coreGlow: lerp(a.coreGlow, b.coreGlow, t),
-        stateA: i,
-        stateB: i + 1,
-        blend: t,
+        cx: lerp(a.cx, b.cx, t),
+        cy: lerp(a.cy, b.cy, t),
+        cz: lerp(a.cz, b.cz, t),
+        lx: lerp(a.lx, b.lx, t),
+        ly: lerp(a.ly, b.ly, t),
+        lz: lerp(a.lz, b.lz, t),
       };
     }
   }
-  const last = STATES[STATES.length - 1];
-  return { ...last, stateA: 5, stateB: 5, blend: 0 };
+  return FLIGHT_PATH[FLIGHT_PATH.length - 1];
 }
 
 export async function initCommandScene(canvas) {
@@ -98,219 +85,230 @@ export async function initCommandScene(canvas) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.18;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.set(0, 0, 6.8);
+  scene.fog = new THREE.FogExp2(COLORS.bg, 0.036);
 
-  // Physically inspired lighting: Key, Cyan Rim, Core Emerald, Ambient
-  const ambientLight = new THREE.AmbientLight(0x88a4bc, 0.55);
-  const keyLight = new THREE.DirectionalLight(0xeef5fa, 2.4);
-  keyLight.position.set(4.5, 5.5, 5.0);
-  const rimLight = new THREE.DirectionalLight(COLORS.cyan, 1.65);
-  rimLight.position.set(-5.0, -2.5, -4.0);
-  const coreLight = new THREE.PointLight(COLORS.emerald, 3.5, 14, 1.6);
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 140);
 
-  scene.add(ambientLight, keyLight, rimLight);
+  // Procedural Studio Environment Map for crisp metallic & glass reflections
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x060a0e);
+  const stripGeo = new THREE.PlaneGeometry(14, 1.4);
+  const stripEmerald = new THREE.MeshBasicMaterial({ color: COLORS.emerald, side: THREE.DoubleSide });
+  const stripCyan = new THREE.MeshBasicMaterial({ color: COLORS.cyan, side: THREE.DoubleSide });
+  const stripWhite = new THREE.MeshBasicMaterial({ color: 0xdbe7f0, side: THREE.DoubleSide });
 
-  // Root reactor assembly
-  const reactorGroup = new THREE.Group();
-  reactorGroup.add(coreLight);
-  scene.add(reactorGroup);
+  const envA = new THREE.Mesh(stripGeo, stripWhite);
+  envA.position.set(0, 7, 2);
+  envA.rotation.x = Math.PI / 2;
+  const envB = new THREE.Mesh(stripGeo, stripEmerald);
+  envB.position.set(7, 2, -4);
+  envB.rotation.y = -Math.PI / 2;
+  const envC = new THREE.Mesh(stripGeo, stripCyan);
+  envC.position.set(-7, -1, -4);
+  envC.rotation.y = Math.PI / 2;
+  envScene.add(envA, envB, envC);
 
-  // Shared materials
-  const metalMat = new THREE.MeshStandardMaterial({
+  const envRT = pmrem.fromScene(envScene, 0.04);
+  scene.environment = envRT.texture;
+  pmrem.dispose();
+  stripGeo.dispose();
+  stripEmerald.dispose();
+  stripCyan.dispose();
+  stripWhite.dispose();
+
+  // Lighting
+  const ambient = new THREE.AmbientLight(0x7c97b0, 0.45);
+  const keyLight = new THREE.DirectionalLight(0xeef6fc, 2.2);
+  keyLight.position.set(6, 9, 6);
+  const rimLight = new THREE.DirectionalLight(COLORS.cyan, 1.4);
+  rimLight.position.set(-7, 3, -8);
+  scene.add(ambient, keyLight, rimLight);
+
+  // Shared PBR Materials
+  const titaniumMat = new THREE.MeshStandardMaterial({
     color: COLORS.titanium,
-    metalness: 0.88,
-    roughness: 0.24,
+    metalness: 0.9,
+    roughness: 0.2,
   });
 
-  const darkMetalMat = new THREE.MeshStandardMaterial({
-    color: COLORS.darkMetal,
+  const anodizedMat = new THREE.MeshStandardMaterial({
+    color: COLORS.anodized,
     metalness: 0.82,
-    roughness: 0.32,
+    roughness: 0.34,
   });
 
-  const emeraldAccentMat = new THREE.MeshStandardMaterial({
+  const emeraldGlowMat = new THREE.MeshStandardMaterial({
     color: COLORS.emerald,
     emissive: COLORS.emerald,
-    emissiveIntensity: 0.85,
-    metalness: 0.5,
+    emissiveIntensity: 1.7,
+    metalness: 0.25,
     roughness: 0.2,
-    transparent: true,
-    opacity: 0.9,
   });
 
-  const cyanAccentMat = new THREE.MeshStandardMaterial({
+  const cyanGlowMat = new THREE.MeshStandardMaterial({
     color: COLORS.cyan,
     emissive: COLORS.cyan,
-    emissiveIntensity: 0.65,
-    metalness: 0.5,
+    emissiveIntensity: 1.25,
+    metalness: 0.3,
     roughness: 0.25,
-    transparent: true,
-    opacity: 0.8,
   });
 
-  // 1. Luminous Emerald Core + Translucent Glass Containment Shell
-  const coreGeo = new THREE.IcosahedronGeometry(0.42, 3);
-  const coreMat = new THREE.MeshStandardMaterial({
-    color: COLORS.emerald,
-    emissive: COLORS.emerald,
-    emissiveIntensity: 1.85,
-    roughness: 0.18,
-    metalness: 0.1,
-  });
-  const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-
-  const shellGeo = new THREE.IcosahedronGeometry(0.74, 2);
-  const shellMat = new THREE.MeshPhysicalMaterial({
-    color: 0x11222e,
-    metalness: 0.12,
-    roughness: 0.08,
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x10202b,
+    metalness: 0.08,
+    roughness: 0.06,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.42,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.08,
+    clearcoatRoughness: 0.06,
   });
-  const shellMesh = new THREE.Mesh(shellGeo, shellMat);
 
-  const coreCageGeo = new THREE.IcosahedronGeometry(0.78, 1);
-  const coreCageMat = new THREE.MeshBasicMaterial({
-    color: COLORS.emerald,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.22,
+  const disposables = [titaniumMat, anodizedMat, emeraldGlowMat, cyanGlowMat, glassMat];
+
+  /* ========================================================================
+     1. HERO: Architectural 3D Neural Processor (z = 0)
+     ======================================================================== */
+  const processor = new THREE.Group();
+  processor.position.set(2.15, 0.15, 0);
+  processor.rotation.set(0.28, -0.45, 0.06);
+  scene.add(processor);
+
+  const procLight = new THREE.PointLight(COLORS.emerald, 4.2, 12, 1.6);
+  procLight.position.set(0, 0.75, 0);
+  processor.add(procLight);
+
+  // Stepped octagonal chassis
+  const baseGeo = new THREE.CylinderGeometry(1.52, 1.72, 0.24, 8);
+  const deckGeo = new THREE.CylinderGeometry(1.12, 1.28, 0.18, 8);
+  const dieGeo = new THREE.BoxGeometry(0.62, 0.12, 0.62);
+  const lensGeo = new THREE.CylinderGeometry(0.76, 0.9, 0.26, 8);
+  const finGeo = new THREE.BoxGeometry(0.045, 0.38, 0.42);
+  const traceGeo = new THREE.BoxGeometry(0.025, 0.025, 0.9);
+  const postGeo = new THREE.CylinderGeometry(0.018, 0.018, 1.05, 8);
+  disposables.push(baseGeo, deckGeo, dieGeo, lensGeo, finGeo, traceGeo, postGeo);
+
+  const baseMesh = new THREE.Mesh(baseGeo, anodizedMat);
+  baseMesh.position.y = -0.2;
+  const deckMesh = new THREE.Mesh(deckGeo, titaniumMat);
+  deckMesh.position.y = 0.02;
+  const dieMesh = new THREE.Mesh(dieGeo, emeraldGlowMat);
+  dieMesh.position.y = 0.16;
+  const lensMesh = new THREE.Mesh(lensGeo, glassMat);
+  lensMesh.position.y = 0.26;
+  processor.add(baseMesh, deckMesh, dieMesh, lensMesh);
+
+  // 16 Radial heatsink fins
+  const finCount = 16;
+  const finInst = new THREE.InstancedMesh(finGeo, titaniumMat, finCount);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < finCount; i++) {
+    const a = (i / finCount) * Math.PI * 2;
+    dummy.position.set(Math.cos(a) * 1.18, 0.08, Math.sin(a) * 1.18);
+    dummy.rotation.set(0, -a + Math.PI / 2, 0);
+    dummy.updateMatrix();
+    finInst.setMatrixAt(i, dummy.matrix);
+  }
+  processor.add(finInst);
+
+  // 8 Recessed bus traces + 4 corner optical stanchions
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const tMesh = new THREE.Mesh(traceGeo, i % 2 === 0 ? emeraldGlowMat : cyanGlowMat);
+    tMesh.position.set(Math.cos(a) * 0.72, 0.115, Math.sin(a) * 0.72);
+    tMesh.rotation.y = -a + Math.PI / 2;
+    processor.add(tMesh);
+  }
+
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const pMesh = new THREE.Mesh(postGeo, titaniumMat);
+    pMesh.position.set(Math.cos(a) * 1.02, 0.48, Math.sin(a) * 1.02);
+    processor.add(pMesh);
+  }
+
+  /* ========================================================================
+     2. ARCHITECTURAL CORRIDOR & SECTION WAYPOINTS (z = -8 to -86)
+     ======================================================================== */
+  // Corridor floor grid extending along -Z
+  const gridHelper = new THREE.GridHelper(110, 55, 0x00e5a0, 0x10202b);
+  gridHelper.position.set(0, -1.55, -42);
+  gridHelper.material.transparent = true;
+  gridHelper.material.opacity = 0.22;
+  scene.add(gridHelper);
+
+  // Architectural ribbed pylons flanking the corridor (InstancedMesh)
+  const pylonGeo = new THREE.BoxGeometry(0.18, 4.6, 0.42);
+  const barGeo = new THREE.BoxGeometry(0.04, 3.2, 0.04);
+  disposables.push(pylonGeo, barGeo);
+
+  const bayZs = [-10, -18, -26, -34, -42, -50, -58, -66, -74, -82];
+  const pylonInst = new THREE.InstancedMesh(pylonGeo, anodizedMat, bayZs.length * 2);
+  const barInst = new THREE.InstancedMesh(barGeo, cyanGlowMat, bayZs.length * 2);
+
+  bayZs.forEach((z, idx) => {
+    const spreadX = 5.4 + (idx % 2) * 0.6;
+    // Left pylon
+    dummy.position.set(-spreadX, 0.65, z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    pylonInst.setMatrixAt(idx * 2, dummy.matrix);
+
+    dummy.position.set(-spreadX + 0.12, 0.65, z);
+    dummy.updateMatrix();
+    barInst.setMatrixAt(idx * 2, dummy.matrix);
+
+    // Right pylon
+    dummy.position.set(spreadX, 0.65, z);
+    dummy.updateMatrix();
+    pylonInst.setMatrixAt(idx * 2 + 1, dummy.matrix);
+
+    dummy.position.set(spreadX - 0.12, 0.65, z);
+    dummy.updateMatrix();
+    barInst.setMatrixAt(idx * 2 + 1, dummy.matrix);
   });
-  const coreCage = new THREE.Mesh(coreCageGeo, coreCageMat);
+  scene.add(pylonInst, barInst);
 
-  reactorGroup.add(coreMesh, shellMesh, coreCage);
-
-  // 2. Mechanical Containment Shrouds (8 machined fins around core)
-  const shroudCount = 8;
-  const shroudGeo = new THREE.BoxGeometry(0.14, 0.58, 0.24);
-  const shroudMeshes = [];
-  const shroudDirs = [];
-  for (let i = 0; i < shroudCount; i++) {
-    const angle = (i / shroudCount) * Math.PI * 2;
-    const mesh = new THREE.Mesh(shroudGeo, i % 2 === 0 ? metalMat : darkMetalMat);
-    const dir = new THREE.Vector3(Math.cos(angle), (i % 2 === 0 ? 0.18 : -0.18), Math.sin(angle)).normalize();
-    mesh.position.copy(dir).multiplyScalar(1.06);
-    mesh.lookAt(0, 0, 0);
-    shroudMeshes.push(mesh);
-    shroudDirs.push(dir);
-    reactorGroup.add(mesh);
-  }
-
-  // 3. Three Segmented Concentric Metallic Ring Assemblies
-  function buildSegmentedRing(radius, tube, segments, arcLen, mat, accentMat) {
-    const group = new THREE.Group();
-    const step = (Math.PI * 2) / segments;
-    const segGeo = new THREE.TorusGeometry(radius, tube, 14, 36, arcLen);
-    const rimGeo = new THREE.TorusGeometry(radius - tube * 1.4, tube * 0.28, 8, 36, arcLen * 0.92);
-
-    for (let i = 0; i < segments; i++) {
-      const holder = new THREE.Group();
-      holder.rotation.z = i * step;
-      const m = new THREE.Mesh(segGeo, mat);
-      const r = new THREE.Mesh(rimGeo, accentMat);
-      holder.add(m, r);
-      group.add(holder);
-    }
-    group.userData.geometries = [segGeo, rimGeo];
-    return group;
-  }
-
-  const ringA = buildSegmentedRing(1.38, 0.042, 3, Math.PI * 0.48, metalMat, emeraldAccentMat);
-  const ringB = buildSegmentedRing(1.72, 0.036, 4, Math.PI * 0.34, darkMetalMat, cyanAccentMat);
-  const ringC = buildSegmentedRing(2.08, 0.030, 3, Math.PI * 0.50, metalMat, emeraldAccentMat);
-
-  reactorGroup.add(ringA, ringB, ringC);
-
-  // 4. Instanced Neural Nodes & Synaptic Connections across 6 Choreography Layouts
-  const nodeCount = isMobile ? 24 : 48;
-  const nodeGeo = new THREE.SphereGeometry(0.044, 12, 12);
-  const nodeInstanced = new THREE.InstancedMesh(nodeGeo, emeraldAccentMat, nodeCount);
-  reactorGroup.add(nodeInstanced);
-
-  const layouts = Array.from({ length: 6 }, () => []);
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-
-  for (let i = 0; i < nodeCount; i++) {
-    // 0: Hero — tight spherical reactor shell
-    const y0 = 1 - (i / (nodeCount - 1)) * 2;
-    const r0 = Math.sqrt(1 - y0 * y0);
-    const th0 = goldenAngle * i;
-    const rad0 = 1.15 + (i % 3) * 0.28;
-    layouts[0].push(new THREE.Vector3(Math.cos(th0) * r0 * rad0, y0 * rad0, Math.sin(th0) * r0 * rad0));
-
-    // 1: About — expanded framing halo
-    layouts[1].push(new THREE.Vector3(Math.cos(th0) * r0 * (rad0 * 1.45), y0 * (rad0 * 1.25), Math.sin(th0) * r0 * 0.9));
-
-    // 2: Projects — organized 3D gallery spatial anchor lattice
-    const cols = 8;
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    layouts[2].push(new THREE.Vector3((col - (cols - 1) / 2) * 0.85, (row - 2.5) * 0.82, (i % 2 === 0 ? -0.4 : 0.4)));
-
-    // 3: Skills — 3 distinct technology clusters (Languages, Frameworks, AI & Security)
-    const clusterIdx = i % 3;
-    const clusterCenterX = (clusterIdx - 1) * 2.35;
-    const subAngle = (i / nodeCount) * Math.PI * 6;
-    const subRad = 0.55 + (i % 4) * 0.18;
-    layouts[3].push(new THREE.Vector3(
-      clusterCenterX + Math.cos(subAngle) * subRad,
-      Math.sin(subAngle) * subRad * 0.9,
-      Math.sin(i * 1.3) * 0.45
-    ));
-
-    // 4: Education — vertical directional spine
-    const t4 = i / (nodeCount - 1);
-    layouts[4].push(new THREE.Vector3(
-      Math.sin(t4 * Math.PI * 3) * 0.38,
-      (0.5 - t4) * 4.2,
-      Math.cos(t4 * Math.PI * 3) * 0.38
-    ));
-
-    // 5: Contact — compact converged communication core
-    layouts[5].push(new THREE.Vector3(Math.cos(th0) * r0 * 0.98, y0 * 0.98, Math.sin(th0) * r0 * 0.98));
-  }
-
-  // Synaptic edges connecting sequential/neighboring nodes
-  const edgePairs = [];
-  for (let i = 0; i < nodeCount; i++) {
-    edgePairs.push([i, (i + 1) % nodeCount]);
-    if (i + 3 < nodeCount) edgePairs.push([i, i + 3]);
-  }
-  const edgePositions = new Float32Array(edgePairs.length * 6);
-  const edgeGeo = new THREE.BufferGeometry();
-  edgeGeo.setAttribute('position', new THREE.BufferAttribute(edgePositions, 3));
-  const edgeMat = new THREE.LineBasicMaterial({
-    color: COLORS.cyan,
-    transparent: true,
-    opacity: 0.24,
+  // Section-specific architectural anchors
+  // Skills: 3 spatial cluster monoliths at z = -52
+  const clusterGeo = new THREE.OctahedronGeometry(0.55, 0);
+  disposables.push(clusterGeo);
+  [-2.6, 0, 2.6].forEach((x, idx) => {
+    const m = new THREE.Mesh(clusterGeo, idx === 1 ? glassMat : titaniumMat);
+    m.position.set(x, 0.4 + (idx === 1 ? 0.35 : 0), -53);
+    scene.add(m);
   });
-  const edgeLines = new THREE.LineSegments(edgeGeo, edgeMat);
-  reactorGroup.add(edgeLines);
 
-  // 5. Depth-dependent ambient particles
-  const dustCount = isMobile ? 55 : 130;
+  // Contact: Converging terminal gateway at z = -85
+  const gateGeo = new THREE.BoxGeometry(0.32, 3.4, 0.32);
+  const coreBeaconGeo = new THREE.OctahedronGeometry(0.45, 1);
+  disposables.push(gateGeo, coreBeaconGeo);
+  const gateL = new THREE.Mesh(gateGeo, titaniumMat);
+  gateL.position.set(-2.1, 0.2, -85);
+  const gateR = new THREE.Mesh(gateGeo, titaniumMat);
+  gateR.position.set(2.1, 0.2, -85);
+  const contactBeacon = new THREE.Mesh(coreBeaconGeo, emeraldGlowMat);
+  contactBeacon.position.set(0, 0.5, -85);
+  const contactLight = new THREE.PointLight(COLORS.emerald, 3.0, 14, 1.6);
+  contactLight.position.set(0, 0.5, -84);
+  scene.add(gateL, gateR, contactBeacon, contactLight);
+
+  // Subtle depth dust along the corridor
+  const dustCount = isMobile ? 55 : 140;
   const dustPos = new Float32Array(dustCount * 3);
   for (let i = 0; i < dustCount; i++) {
-    dustPos[i * 3] = (Math.random() - 0.5) * 18;
-    dustPos[i * 3 + 1] = (Math.random() - 0.5) * 12;
-    dustPos[i * 3 + 2] = (Math.random() - 0.5) * 9 - 2;
+    dustPos[i * 3] = (Math.random() - 0.5) * 14;
+    dustPos[i * 3 + 1] = (Math.random() - 0.5) * 6 + 0.5;
+    dustPos[i * 3 + 2] = -Math.random() * 88 + 4;
   }
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-  const dustMat = new THREE.PointsMaterial({
-    color: COLORS.cyan,
-    size: 0.03,
-    transparent: true,
-    opacity: 0.32,
-  });
-  const dustPoints = new THREE.Points(dustGeo, dustMat);
-  scene.add(dustPoints);
+  const dustMat = new THREE.PointsMaterial({ color: COLORS.cyan, size: 0.035, transparent: true, opacity: 0.35 });
+  disposables.push(dustGeo, dustMat);
+  scene.add(new THREE.Points(dustGeo, dustMat));
 
   // Animation & Scroll State
   let targetScroll = 0;
@@ -322,79 +320,33 @@ export async function initCommandScene(canvas) {
   let rafId = 0;
   let disposed = false;
 
-  const dummy = new THREE.Object3D();
-  const currentNodes = layouts[0].map((v) => v.clone());
-
-  function applyPose(dt, elapsed) {
+  function applyPose(elapsed) {
     currentScroll = lerp(currentScroll, targetScroll, prefersReducedMotion ? 1 : 0.085);
     currentPX = lerp(currentPX, pointerX, prefersReducedMotion ? 1 : 0.06);
     currentPY = lerp(currentPY, pointerY, prefersReducedMotion ? 1 : 0.06);
 
-    const s = sampleState(currentScroll);
-    const mobileScale = window.innerWidth < 920 ? 0.35 : 1.0;
+    const f = sampleFlight(currentScroll);
+    const mobileFactor = window.innerWidth < 920 ? 0.35 : 1.0;
 
-    reactorGroup.position.set(
-      s.gx * mobileScale + currentPX * 0.22,
-      s.gy - currentPY * 0.16,
-      s.gz
+    camera.position.set(
+      f.cx * mobileFactor + currentPX * 0.32,
+      f.cy - currentPY * 0.22,
+      f.cz
     );
-    camera.position.z = s.camZ;
-    camera.lookAt(currentPX * 0.1, -currentPY * 0.08, 0);
+    camera.lookAt(
+      f.lx * mobileFactor + currentPX * 0.15,
+      f.ly - currentPY * 0.1,
+      f.lz
+    );
 
-    // Core & lighting
-    coreMesh.scale.setScalar(s.coreScale);
-    shellMesh.scale.setScalar(s.coreScale);
-    coreCage.scale.setScalar(s.coreScale);
-    coreMat.emissiveIntensity = s.coreGlow;
-    coreLight.intensity = s.coreGlow * 1.9;
-
-    // Mechanical shrouds expand outward across states
-    for (let i = 0; i < shroudCount; i++) {
-      const m = shroudMeshes[i];
-      m.position.copy(shroudDirs[i]).multiplyScalar(1.04 * s.shroudOut);
-      m.lookAt(0, 0, 0);
-    }
-
-    // Concentric rings scale & flatten smoothly
-    ringA.scale.setScalar(s.ringSep);
-    ringB.scale.setScalar(lerp(1.0, s.ringSep * 1.08, 0.85));
-    ringC.scale.setScalar(lerp(1.0, s.ringSep * 1.15, 0.8));
-
-    ringA.rotation.x = lerp(0.55, Math.PI * 0.48, s.ringFlat) + (prefersReducedMotion ? 0 : elapsed * 0.16);
-    ringA.rotation.y = 0.35 + (prefersReducedMotion ? 0 : elapsed * 0.22);
-
-    ringB.rotation.x = lerp(-0.62, Math.PI * 0.46, s.ringFlat) - (prefersReducedMotion ? 0 : elapsed * 0.12);
-    ringB.rotation.y = -0.45 + (prefersReducedMotion ? 0 : elapsed * 0.18);
-
-    ringC.rotation.x = lerp(0.28, Math.PI * 0.5, s.ringFlat) + (prefersReducedMotion ? 0 : elapsed * 0.09);
-    ringC.rotation.z = prefersReducedMotion ? 0.3 : elapsed * 0.14;
-
-    // Interpolate neural nodes between stateA and stateB layouts
-    const layA = layouts[s.stateA];
-    const layB = layouts[s.stateB];
-    for (let i = 0; i < nodeCount; i++) {
-      currentNodes[i].lerpVectors(layA[i], layB[i], s.blend);
-      dummy.position.copy(currentNodes[i]);
-      dummy.updateMatrix();
-      nodeInstanced.setMatrixAt(i, dummy.matrix);
-    }
-    nodeInstanced.instanceMatrix.needsUpdate = true;
-
-    const eAttr = edgeGeo.attributes.position;
-    for (let e = 0; e < edgePairs.length; e++) {
-      const [i, j] = edgePairs[e];
-      const a = currentNodes[i];
-      const b = currentNodes[j];
-      eAttr.setXYZ(e * 2, a.x, a.y, a.z);
-      eAttr.setXYZ(e * 2 + 1, b.x, b.y, b.z);
-    }
-    eAttr.needsUpdate = true;
+    // Responsive processor placement on narrow screens
+    processor.position.x = window.innerWidth < 920 ? 0.0 : 2.15;
 
     if (!prefersReducedMotion) {
-      reactorGroup.rotation.y = currentPX * 0.2 + elapsed * 0.06;
-      reactorGroup.rotation.x = currentPY * 0.14;
-      coreCage.rotation.y = -elapsed * 0.22;
-      dustPoints.rotation.y = elapsed * 0.015;
+      processor.rotation.y = -0.45 + Math.sin(elapsed * 0.35) * 0.14 + currentPX * 0.18;
+      dieMesh.rotation.y = elapsed * 0.45;
+      contactBeacon.rotation.y = elapsed * 0.5;
+      contactBeacon.position.y = 0.5 + Math.sin(elapsed * 1.4) * 0.08;
     }
 
     renderer.render(scene, camera);
@@ -409,11 +361,9 @@ export async function initCommandScene(canvas) {
       rafId = 0;
       return;
     }
-    const dt = Math.min((now - lastTime) / 1000, 0.05);
     const elapsed = (now - startTime) / 1000;
     lastTime = now;
-
-    applyPose(dt, elapsed);
+    applyPose(elapsed);
     rafId = requestAnimationFrame(tick);
   }
 
@@ -428,7 +378,7 @@ export async function initCommandScene(canvas) {
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
-    if (prefersReducedMotion) applyPose(0, 0);
+    if (prefersReducedMotion) applyPose(0);
   };
 
   const onVisibility = () => {
@@ -442,7 +392,7 @@ export async function initCommandScene(canvas) {
   window.addEventListener('resize', onResize, { passive: true });
   document.addEventListener('visibilitychange', onVisibility);
 
-  applyPose(0, 0);
+  applyPose(0);
   if (!prefersReducedMotion) {
     rafId = requestAnimationFrame(tick);
   }
@@ -450,7 +400,7 @@ export async function initCommandScene(canvas) {
   return {
     setScrollProgress(p) {
       targetScroll = clamp(p, 0, 1);
-      if (prefersReducedMotion) applyPose(0, 0);
+      if (prefersReducedMotion) applyPose(0);
     },
     dispose() {
       disposed = true;
@@ -458,10 +408,8 @@ export async function initCommandScene(canvas) {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
-
-      [coreGeo, shellGeo, coreCageGeo, shroudGeo, nodeGeo, edgeGeo, dustGeo].forEach((g) => g.dispose());
-      [ringA, ringB, ringC].forEach((r) => r.userData.geometries?.forEach((g) => g.dispose()));
-      [metalMat, darkMetalMat, emeraldAccentMat, cyanAccentMat, coreMat, shellMat, coreCageMat, edgeMat, dustMat].forEach((m) => m.dispose());
+      envRT.dispose();
+      disposables.forEach((d) => d.dispose());
       renderer.dispose();
     },
   };
