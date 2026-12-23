@@ -1327,3 +1327,36 @@ section:not(.hero):not(#contact)>.wrap::before{content:"";position:absolute;left
 .processor-live .identity-dock{position:relative;z-index:3;}
 @media(max-width:720px){.processor-reveal{height:clamp(360px,60vh,530px);width:100%;}.processor-reveal img{width:100%;}}
 @media(prefers-reduced-motion:reduce){#processor-canvas{display:none!important}.processor-live .reactor-art,.processor-live .processor-reveal img{visibility:visible}}
+
+/* Cinematic art-preserving layer choreography. No low-fidelity mesh substitutes. */
+#processor-flight{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;perspective:1400px;}
+#processor-flight[hidden]{display:none;}
+.flight-full,.flight-part{position:absolute;top:0;left:0;pointer-events:none;transform-origin:center center;will-change:transform,opacity;}
+.flight-full{width:800px;height:600px;background-repeat:no-repeat;background-position:center;background-size:contain;mask-image:radial-gradient(ellipse 75% 74% at 50% 48%,#000 58%,transparent 100%);}
+.flight-closed{background-image:url("../assets/neural-core-compact.webp");}
+.flight-open{background-image:url("../assets/neural-core.webp");}
+.fragment-tile{display:block;aspect-ratio:2/1;background-image:url("../assets/processor-fragments.webp");background-size:200% 300%;background-repeat:no-repeat;background-position:var(--frag-x) var(--frag-y);}
+.fragment-0{--frag-x:0%;--frag-y:0%;}
+.fragment-1{--frag-x:100%;--frag-y:0%;}
+.fragment-2{--frag-x:0%;--frag-y:50%;}
+.fragment-3{--frag-x:100%;--frag-y:50%;}
+.fragment-4{--frag-x:0%;--frag-y:100%;}
+.fragment-5{--frag-x:100%;--frag-y:100%;}
+.flight-part{width:400px;height:200px;filter:drop-shadow(0 10px 17px #0007);}
+/* Keep a real reserved destination for each object; no text or controls are covered. */
+.section-head{position:relative;padding-right:clamp(175px,27vw,360px);min-height:clamp(125px,13vw,180px);align-content:center;}
+.section-head .processor-dock{position:absolute;width:clamp(180px,26vw,350px);right:0;top:50%;transform:translateY(-50%);filter:drop-shadow(0 12px 18px #0009);}
+#work .section-head .processor-dock:not(.processor-dock-small){right:clamp(94px,10vw,150px);width:clamp(130px,19vw,260px);}
+#work .section-head .processor-dock-small{width:clamp(95px,10vw,140px);right:0;top:62%;}
+#work .section-head{padding-right:clamp(240px,32vw,430px);}
+.contact-terminal .terminal-fragment{position:absolute;right:3%;top:50%;width:40%;transform:translateY(-50%);filter:drop-shadow(0 0 32px #00d78e40);}
+.contact-terminal h2,.contact-terminal p,.contact-actions,.contact-links{position:relative;max-width:58%;}
+.contact-terminal .terminal-fragment~h2{max-width:min(58%,17ch);}
+.processor-live .processor-dock{opacity:0;}
+.processor-live .reactor-art,.processor-live .processor-reveal img{visibility:hidden;}
+.processor-live .identity-dock{z-index:4;}
+@media(max-width:920px){.section-head{padding-right:clamp(130px,24vw,235px);min-height:110px}.section-head .processor-dock{width:clamp(125px,24vw,235px)}#work .section-head{padding-right:clamp(145px,30vw,250px)}#work .section-head .processor-dock:not(.processor-dock-small){right:0;width:clamp(140px,27vw,245px)}#work .section-head .processor-dock-small{display:none}.contact-terminal .terminal-fragment{position:relative;top:auto;right:auto;width:min(65%,290px);transform:none;margin:0 auto 1rem}.contact-terminal h2,.contact-terminal p,.contact-actions,.contact-links,.contact-terminal .terminal-fragment~h2{max-width:100%}}
+@media(max-width:480px){.section-head{padding-right:100px;min-height:92px;column-gap:.65rem}.section-head .processor-dock{width:105px}.section-head h2{font-size:clamp(1.65rem,6vw,2.05rem)}.section-head p{font-size:.86rem}#work .section-head{padding-right:105px}#work .section-head .processor-dock:not(.processor-dock-small){width:105px}.processor-reveal{height:clamp(330px,64vh,520px)}}
+@media(prefers-reduced-motion:reduce){#processor-flight{display:none!important}.processor-live .processor-dock{opacity:1}.processor-live .reactor-art,.processor-live .processor-reveal img{visibility:visible}}
+
+.processor-live.fragments-docked .processor-dock{opacity:1;}
