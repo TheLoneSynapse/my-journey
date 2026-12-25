@@ -1405,3 +1405,38 @@ section:not(.hero):not(#contact)>.wrap::before{content:"";position:absolute;left
 
 /* Light passes in front of the metal as well as through the open core. */
 .processor-fx{z-index:2;}
+
+/* The project deck is a separate, usable 3D viewing mode. Grid mode preserves
+   the original layout, card links, project copy, and native reading order. */
+.project-deck-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;flex-wrap:wrap;}
+.deck-modes,.deck-nav{display:flex;align-items:center;gap:6px;}
+.deck-mode,.deck-nav button{font:inherit;font-size:.85rem;line-height:1.2;color:#c0d0d7;background:#101e25;border:1px solid #87ccbe35;border-radius:9px;padding:10px 13px;cursor:pointer;}
+.deck-mode[aria-pressed="true"]{color:#8affd6;border-color:#00e5a080;background:#104338;box-shadow:inset 0 1px #a8ffdf24;}
+.deck-nav button{font-size:1.15rem;min-width:42px;padding:8px 12px;}
+.deck-nav button:disabled{opacity:.35;cursor:default;}
+.deck-status{font: .82rem var(--font-mono);color:#a5dbca;min-width:70px;text-align:center;}
+.project-deck-controls.is-grid .deck-nav{display:none;}
+.work-grid.spatial-deck{
+  --deck-width:min(560px,77%);position:relative;display:flex;align-items:stretch;gap:28px;
+  overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-inline:calc((100% - var(--deck-width))/2);
+  padding:36px max(0px,calc((100% - var(--deck-width))/2)) 48px;
+  margin:0;perspective:1100px;scrollbar-width:thin;scrollbar-color:#245548 #0b1319;
+  background:radial-gradient(ellipse at 50% 75%,#12644b22,transparent 65%),
+    repeating-linear-gradient(0deg,transparent 0 60px,#00e5a009 60px 61px);
+  border-block:1px solid #63dfbc27;
+}
+.work-grid.spatial-deck .card{
+  flex:0 0 var(--deck-width);min-width:0;scroll-snap-align:center;
+  rotate:0 1 0 var(--deck-angle,0deg);translate:0 0 var(--deck-depth,0px);
+  scale:var(--deck-scale,1);opacity:var(--deck-light,1);
+  background:linear-gradient(150deg,#25434be0,#0b151deb 57%);
+  box-shadow:0 28px 45px -13px #000c,0 0 34px #00e5a015,inset 0 1px #c8fff044;
+  align-self:stretch;
+}
+.work-grid.spatial-deck .card-viz{aspect-ratio:2/1;}
+.work-grid.spatial-deck .card--featured h3,.work-grid.spatial-deck .card h3{font-size:clamp(1.35rem,2.2vw,1.9rem);}
+.work-grid.spatial-deck .card:focus-visible{outline:2px solid #00e5a0;outline-offset:3px;opacity:1;}
+@media(max-width:720px){.work-grid.spatial-deck{--deck-width:86%;gap:14px;padding-block:24px 30px;}.work-grid.spatial-deck .card{rotate:none;translate:none;scale:1;opacity:1}.deck-mode{padding:8px 10px}.deck-nav button{min-width:34px;padding:6px 8px}.deck-status{min-width:60px;}}
+@media(prefers-reduced-motion:reduce){.work-grid.spatial-deck .card{rotate:none;translate:none;scale:1;opacity:1;}}
+.work-grid.spatial-deck{--deck-width:clamp(300px,43vw,560px);box-sizing:border-box;}
+@media(max-width:720px){.work-grid.spatial-deck{--deck-width:calc(100vw - 70px);}}

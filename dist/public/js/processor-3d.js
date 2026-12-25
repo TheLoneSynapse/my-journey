@@ -69,8 +69,8 @@ function activate(){
     const rawRelease=clamp((-sr.top-vh*.04)/(Math.max(vh*1.42,sr.height-vh*.66)));
     const dt=clamp((now-lastTime)||16,8,50);lastTime=now;
     const blend=1-Math.exp(-dt/190);
-    visualTravel=visualTravel===null?rawTravel:mix(visualTravel,rawTravel,blend);
-    visualRelease=visualRelease===null?rawRelease:mix(visualRelease,rawRelease,blend);
+    visualTravel=visualTravel===null||Math.abs(visualTravel-rawTravel)>.48?rawTravel:mix(visualTravel,rawTravel,blend);
+    visualRelease=visualRelease===null||Math.abs(visualRelease-rawRelease)>.48?rawRelease:mix(visualRelease,rawRelease,blend);
     if(Math.abs(visualTravel-rawTravel)<.001)visualTravel=rawTravel;
     if(Math.abs(visualRelease-rawRelease)<.001)visualRelease=rawRelease;
     const settling=Math.abs(visualTravel-rawTravel)+Math.abs(visualRelease-rawRelease)>.001;
@@ -274,3 +274,56 @@ function initSpatialGallery(){
   schedule();
 }
 initSpatialGallery();
+
+// Spatial project deck: real portfolio cards, no duplicated content. Native
+// scrolling works with touch, keyboard, wheel/trackpad, and the navigation buttons.
+function initProjectDeck(){
+  const grid=document.querySelector('.work-grid');
+  if(!grid)return;
+  const cards=[...grid.querySelectorAll('.card')];
+  if(cards.length<2)return;
+  const controls=document.createElement('div');
+  controls.className='project-deck-controls';
+  controls.innerHTML='<div class="deck-modes" aria-label="Project layout"><button type="button" class="deck-mode" data-mode="orbit" aria-pressed="true">Spatial gallery</button><button type="button" class="deck-mode" data-mode="grid" aria-pressed="false">All projects</button></div><div class="deck-nav"><button type="button" class="deck-prev" aria-label="Previous project">←</button><span class="deck-status" aria-live="polite"></span><button type="button" class="deck-next" aria-label="Next project">→</button></div>';
+  grid.before(controls);
+  let active=0,raf=0,mode='orbit';
+  const status=controls.querySelector('.deck-status');
+  const previous=controls.querySelector('.deck-prev'),next=controls.querySelector('.deck-next');
+  const update=()=>{
+    raf=0;if(mode!=='orbit')return;
+    const center=grid.scrollLeft+grid.clientWidth/2;
+    let nearest=Infinity,index=0;
+    cards.forEach((c,i)=>{
+      const delta=(c.offsetLeft+c.offsetWidth/2-center)/Math.max(c.offsetWidth,1);
+      if(Math.abs(delta)<nearest){nearest=Math.abs(delta);index=i;}
+      const t=clamp(delta,-1.7,1.7);
+      c.style.setProperty('--deck-angle',(-t*18).toFixed(2)+'deg');
+      c.style.setProperty('--deck-depth',(-Math.abs(t)*105).toFixed(1)+'px');
+      c.style.setProperty('--deck-scale',(1-Math.min(Math.abs(t),1.7)*.12).toFixed(3));
+      c.style.setProperty('--deck-light',(1-Math.min(Math.abs(t),1.5)*.24).toFixed(2));
+    });
+    if(active!==index||!status.textContent){
+      active=index;status.textContent=String(active+1).padStart(2,'0')+' / '+String(cards.length).padStart(2,'0');
+    }
+    previous.disabled=active===0;next.disabled=active===cards.length-1;
+  };
+  const request=()=>{if(!raf)raf=requestAnimationFrame(update);};
+  const go=(i,behavior=reduced.matches?'auto':'smooth')=>{
+    i=clamp(i,0,cards.length-1);const c=cards[i];
+    grid.scrollTo({left:c.offsetLeft+c.offsetWidth/2-grid.clientWidth/2,behavior});request();
+  };
+  const setMode=value=>{
+    mode=value;grid.classList.toggle('spatial-deck',value==='orbit');
+    controls.classList.toggle('is-grid',value==='grid');
+    controls.querySelectorAll('.deck-mode').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===value)));
+    if(value==='orbit'){grid.setAttribute('aria-label','Spatial project gallery');grid.setAttribute('tabindex','0');go(active,'auto');request();}
+    else{grid.removeAttribute('aria-label');grid.removeAttribute('tabindex');cards.forEach(c=>['--deck-angle','--deck-depth','--deck-scale','--deck-light'].forEach(k=>c.style.removeProperty(k)));}
+  };
+  previous.addEventListener('click',()=>go(active-1));next.addEventListener('click',()=>go(active+1));
+  controls.querySelectorAll('.deck-mode').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+  grid.addEventListener('scroll',request,{passive:true});
+  grid.addEventListener('keydown',e=>{if(mode!=='orbit'||e.target!==grid)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(active+(e.key==='ArrowLeft'?-1:1));}});
+  addEventListener('resize',request,{passive:true});
+  setMode(reduced.matches?'grid':'orbit');
+}
+initProjectDeck();
