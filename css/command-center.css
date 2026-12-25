@@ -1367,3 +1367,41 @@ section:not(.hero):not(#contact)>.wrap::before{content:"";position:absolute;left
 .flight-full,.flight-part{z-index:1;}
 @media(max-width:720px){.processor-live .processor-reveal{height:clamp(910px,158vh,1400px);}}
 @media(prefers-reduced-motion:reduce){.processor-live .processor-reveal{height:clamp(440px,77vh,740px);}.processor-fx{display:none;}}
+
+
+/* Reel-inspired choreography: one scroll-driven cinematic scene, with no
+   scroll hijacking. The original high-resolution renders remain intact. */
+.processor-live .processor-reveal{height:clamp(1200px,228vh,2350px);}
+.processor-live .processor-reveal-glow{
+  background:radial-gradient(ellipse at 50% 25%,#00dfa01c,transparent 38%),
+    radial-gradient(ellipse at 50% 69%,#00c8ff12,transparent 47%);
+}
+.flight-part{transform-style:preserve-3d;backface-visibility:hidden;}
+.processor-live.fragments-docked .processor-dock{
+  translate:0 var(--dock-rise,0px);
+  scale:var(--dock-scale,1);
+  filter:drop-shadow(0 12px 18px #0009) drop-shadow(0 0 18px rgba(0,229,160,var(--dock-halo,.18)));
+}
+.work-grid .card-viz::before{
+  transform:translate3d(0,var(--gallery-art-y,0px),0) scale(1.13);
+  transition:transform .25s ease-out,filter .35s ease;
+}
+.work-grid .card:hover .card-viz::before,.work-grid .card:focus-visible .card-viz::before{
+  transform:translate3d(0,var(--gallery-art-y,0px),0) scale(1.20);
+  filter:saturate(1.07) contrast(1.04);
+}
+.work-grid .card-viz::after{
+  background:linear-gradient(145deg,#d1fff015,transparent 45%,#050a0c1c),
+    linear-gradient(105deg,transparent calc(var(--gallery-light,50%) - 15%),#a3ffe51b var(--gallery-light,50%),transparent calc(var(--gallery-light,50%) + 15%));
+}
+@media(max-width:720px){
+  .processor-live .processor-reveal{height:clamp(1050px,205vh,1850px);}
+}
+@media(prefers-reduced-motion:reduce){
+  .processor-live .processor-reveal{height:clamp(440px,77vh,740px);}
+  .processor-live.fragments-docked .processor-dock{translate:none;scale:none;}
+  .work-grid .card-viz::before,.work-grid .card:hover .card-viz::before{transform:none!important;}
+}
+
+/* Light passes in front of the metal as well as through the open core. */
+.processor-fx{z-index:2;}

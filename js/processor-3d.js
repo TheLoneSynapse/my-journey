@@ -31,6 +31,15 @@ function activate(){
     speed:.36+((i*19)%49)/70,size:.7+((i*23)%17)/10,
     cyan:i%4===0
   }));
+  // A real perspective-projected point cloud, shaped as a cubic processor core.
+  // Stable coordinates and scroll-driven morphs make scrubbing reversible.
+  const dust=Array.from({length:innerWidth<720?380:1080},(_,i)=>{
+    const seed=n=>((Math.sin(n*127.1+311.7)*43758.5453)%1+1)%1;
+    const a=seed(i*3+1)*2-1,b=seed(i*3+2)*2-1,c=seed(i*3+3)*2-1;
+    const face=i%6, v=[a,b,c];v[face%3]=face<3?-1:1;
+    return {x:v[0],y:v[1],z:v[2],phase:seed(i+421)*Math.PI*2,
+      spread:.35+seed(i+111)*1.2,size:.55+seed(i+51)*1.1,cyan:i%7===0};
+  });
   const closed=make('flight-full flight-closed'),opened=make('flight-full flight-open');
   // Atlas order: lid, cooling assembly, crystal, board, base, fasteners.
   // Each component has an independent transform and a permanent section destination.
@@ -57,9 +66,9 @@ function activate(){
     // The extended showcase gives disassembly nearly twice the previous scroll distance.
     // A short critically damped-like follow helps wheel and touchpad scrolling feel cinematic.
     const rawTravel=clamp((vh*.95-sr.top)/(vh*.90));
-    const rawRelease=clamp((-sr.top-vh*.20)/(vh*1.18));
+    const rawRelease=clamp((-sr.top-vh*.04)/(Math.max(vh*1.42,sr.height-vh*.66)));
     const dt=clamp((now-lastTime)||16,8,50);lastTime=now;
-    const blend=1-Math.exp(-dt/165);
+    const blend=1-Math.exp(-dt/190);
     visualTravel=visualTravel===null?rawTravel:mix(visualTravel,rawTravel,blend);
     visualRelease=visualRelease===null?rawRelease:mix(visualRelease,rawRelease,blend);
     if(Math.abs(visualTravel-rawTravel)<.001)visualTravel=rawTravel;
@@ -77,25 +86,31 @@ function activate(){
     const heroW=Math.min(hr.width*1.2,hr.height*1.36);
     const showW=Math.min(sr.width*.98,vh*1.12,930);
     const modelW=mix(heroW,showW,travel);
-    const angle=(1-travel)*px*2.8;
+    const drift=Math.sin(now*.00072);const angle=(1-travel)*(px*3+drift*.6);
     const closeAlpha=1-smooth((travel-.09)/.29);
     const openAlpha=smooth((travel-.70)/.23)*(1-smooth(release/.25));
     position(closed,x,y,modelW,closeAlpha,angle,px*4*(1-travel),800);
-    position(opened,x,y,modelW,openAlpha,0,0,800);
+    position(opened,x,y,modelW,openAlpha,drift*.45*(1-release),Math.sin(now*.0005)*1.7*(1-release),800);
     const separating=smooth((travel-.10)/.24)*(1-smooth((travel-.73)/.20));
-    const disassembling=smooth(release/.25);
-    const transfer=smooth((release-.57)/.43);
+    const disassembling=smooth(release/.19);
+    const transfer=smooth((release-.70)/.30);
     trails.length=0;
     for(const part of layers){
-      const offset=part.id===2?.14:part.id*.019;
-      const scattered=smooth((release-offset)/(.57-offset));
-      // Open each part vertically, then send it across the viewport before
-      // moving it along a document-space path into its assigned section.
+      const offset=part.id===2?.19:part.id*.018;
+      const scattered=smooth((release-offset)/(.63-offset));
+      // The parts follow a common helical orbit with real perspective foreshortening.
+      // They start exactly at their assembled positions, then fan out in zero gravity.
       const assembleY=y+part.y*modelW*mix(.05,.76,lift);
       const assembleW=modelW*part.w;
-      const scatterX=clamp(vw*.5+part.side*Math.min(vw*.35,510),vw*.12,vw*.88);
-      const scatterY=clamp(vh*.47+part.scatterY*vh,vh*.17,vh*.78);
-      const scatterW=Math.min(assembleW*.68,vw*(part.side===0?.39:.30),390);
+      const phi=part.id*2.399963+scattered*Math.PI*1.22;
+      const radiusX=Math.min(vw*.34,modelW*.47),radiusY=Math.min(vh*.30,modelW*.33);
+      const z=Math.sin(phi)*scattered*.58;
+      const perspective=1/(1+z*.42);
+      const orbitX=Math.cos(phi)*radiusX*scattered;
+      const orbitY=Math.sin(phi)*radiusY*scattered;
+      const scatterX=clamp(x+orbitX,vw*.13,vw*.87);
+      const scatterY=clamp(mix(assembleY,y+orbitY,scattered)+Math.sin(now*.0012+part.id)*scattered*8,vh*.12,vh*.87);
+      const scatterW=Math.min(assembleW*.60*perspective,vw*(part.side===0?.38:.32),400);
       const midX=mix(x,scatterX,scattered),midY=mix(assembleY,scatterY,scattered);
       const midW=mix(assembleW,scatterW,scattered);
       const rect=part.dock?.getBoundingClientRect();
@@ -105,14 +120,14 @@ function activate(){
       const finalX=mix(midX,dest.x,transfer)+arc;
       const finalY=mix(midY,dest.y,transfer);
       const finalW=mix(midW,targetW,transfer);
-      const alpha=Math.max(part.id===5?0:separating,disassembling)*(1-.75*Math.sin(transfer*Math.PI));
+      const alpha=Math.max(part.id===5?0:separating,disassembling)*(1-.55*Math.sin(transfer*Math.PI));
       const onScreen=finalY+finalW*.55>-80&&finalY-finalW*.55<vh+80;
-      position(part.el,finalX,finalY,finalW,onScreen?alpha:0,part.rot*scattered*(1-transfer),part.side*6*scattered*(1-transfer));
+      position(part.el,finalX,finalY,finalW,onScreen?alpha:0,(part.rot+Math.sin(phi)*16)*scattered*(1-transfer),(part.side*9+Math.cos(phi)*17)*scattered*(1-transfer));
       if(onScreen)trails.push({x:finalX,y:finalY,alpha,side:part.side});
     }
     paintEffects(x,y,modelW,travel,release,now);
     // Continue animation only during the active transition or while catching up to scroll.
-    if(settling||(release>.002&&release<.96)||(travel>.10&&travel<.94))request();
+    if(settling||(release>.002&&release<.999)||(travel>.08&&release<.999))request();
   }
   function paintEffects(x,y,w,travel,release,now){
     if(!paint)return;
@@ -142,6 +157,45 @@ function activate(){
         paint.beginPath();paint.moveTo(x,y);
         paint.quadraticCurveTo((x+t.x)*.5+t.side*45,(y+t.y)*.5-40,t.x,t.y);
         paint.strokeStyle=g;paint.lineWidth=1.4;paint.shadowBlur=8;paint.stroke();
+      }
+    }
+    // The cube dissolves into perspective-projected dust instead of simply fading.
+    // Points move along curved radial paths before dissipating into the shared field.
+    const hologram=smooth((release-.05)/.17)*(1-smooth((release-.57)/.30));
+    if(hologram>.005){
+      const progress=smooth((release-.20)/.52), scale=w*.13;
+      const turn=release*4.4+time*.13, ca=Math.cos(turn),sa=Math.sin(turn);
+      const tilt=.48,ct=Math.cos(tilt),st=Math.sin(tilt);
+      paint.shadowBlur=0;
+      for(const p of dust){
+        const expand=1+progress*p.spread*3.6;
+        const twist=progress*1.5+p.phase*.09;
+        const ux=(p.x*Math.cos(twist)-p.z*Math.sin(twist))*expand;
+        const uz=(p.x*Math.sin(twist)+p.z*Math.cos(twist))*expand;
+        const uy=p.y*expand+Math.sin(p.phase+time*.7)*progress*.32;
+        const rx=ux*ca-uz*sa,rz=ux*sa+uz*ca;
+        const ry=uy*ct-rz*st,depth=uy*st+rz*ct;
+        const projection=1/(1+depth*.105);
+        const sx=x+rx*scale*projection,sy=y+ry*scale*projection;
+        const opacity=hologram*(.24+.55*(1-progress))*(.7+.3*Math.sin(p.phase+time*1.7));
+        paint.fillStyle=p.cyan?'rgba(125,223,255,'+opacity+')':'rgba(127,255,185,'+opacity+')';
+        const size=p.size*projection;
+        paint.fillRect(sx,sy,size,size);
+      }
+    }
+    // An expanding spiral of luminous impulses connects the breakup to the particles.
+    const spiralEnergy=smooth((release-.03)/.14)*(1-smooth((release-.56)/.35));
+    if(spiralEnergy>.005){
+      paint.shadowColor='#00e5a0';paint.shadowBlur=12;
+      for(let arm=0;arm<2;arm++){
+        paint.beginPath();
+        for(let i=0;i<=70;i++){
+          const q=i/70,a=q*Math.PI*3.1+release*5+arm*Math.PI;
+          const rr=w*(.08+q*.56)*smooth(release/.30);
+          const xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr*.55;
+          if(i===0)paint.moveTo(xx,yy);else paint.lineTo(xx,yy);
+        }
+        paint.lineWidth=1.3;paint.strokeStyle='rgba(69,255,192,'+(spiralEnergy*.28)+')';paint.stroke();
       }
     }
     // Controlled sparks, brighter near the crystal at the instant of release.
@@ -176,3 +230,47 @@ function activate(){
   reduced.addEventListener?.('change',motionChange);document.fonts?.ready.then(request);
   body.classList.add('processor-live');frame();
 }
+
+
+// Section-level motion echoes the opening sequence without moving reading
+// positions, changing tab order or interrupting native scrolling.
+function initSpatialGallery(){
+  const cards=[...document.querySelectorAll('.work-grid .card')];
+  const docks=[...document.querySelectorAll('.processor-dock')];
+  if(!cards.length||reduced.matches)return;
+  let frameId=0;
+  const update=()=>{
+    frameId=0;
+    if(reduced.matches)return;
+    const h=innerHeight;
+    for(const card of cards){
+      const r=card.getBoundingClientRect();
+      if(r.bottom<0||r.top>h+80)continue;
+      const p=clamp((r.top+r.height*.5-h*.50)/(h*.76),-1,1);
+      card.style.setProperty('--gallery-art-y',(-p*9).toFixed(2)+'px');
+      card.style.setProperty('--gallery-light',((p+1)*50).toFixed(1)+'%');
+    }
+    for(const dock of docks){
+      const r=dock.getBoundingClientRect();
+      if(!r.width||r.bottom<-100||r.top>h+100)continue;
+      const p=clamp((r.top+r.height*.5-h*.5)/(h*.65),-1,1);
+      dock.style.setProperty('--dock-rise',(p*14).toFixed(2)+'px');
+      dock.style.setProperty('--dock-scale',(1-Math.abs(p)*.045).toFixed(3));
+      dock.style.setProperty('--dock-halo',(.12+(1-Math.abs(p))*.35).toFixed(2));
+    }
+  };
+  const schedule=()=>{if(!frameId&&!document.hidden&&!reduced.matches)frameId=requestAnimationFrame(update);};
+  addEventListener('scroll',schedule,{passive:true});
+  addEventListener('resize',schedule,{passive:true});
+  document.addEventListener('visibilitychange',schedule);
+  reduced.addEventListener?.('change',()=>{
+    if(reduced.matches){
+      cancelAnimationFrame(frameId);frameId=0;
+      for(const card of cards)for(const key of ['--gallery-art-y','--gallery-light'])card.style.removeProperty(key);
+      for(const dock of docks)for(const key of ['--dock-rise','--dock-scale','--dock-halo'])dock.style.removeProperty(key);
+    }else schedule();
+  });
+  document.fonts?.ready.then(schedule);
+  schedule();
+}
+initSpatialGallery();
